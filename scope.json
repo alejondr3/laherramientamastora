@@ -1,0 +1,18 @@
+{
+  "programa": "VDP GADSC — Programa de divulgación responsable de vulnerabilidades",
+  "sitio": "https://seguridad.santacruz.gob.bo",
+  "contacto": "seguridad@santacruz.gob.bo",
+  "inScope": ["*.santacruz.gob.bo"],
+  "fueraDeAlcance": [
+    "gobiernos municipales autónomos (responsabilidad de cada municipio)",
+    "proveedores de terceros: pagos, correo y mensajería",
+    "infraestructura de red física y centros de datos"
+  ],
+  "hostsExcluidos": [],
+  "researcher": "CAMBIAR-ALIAS",
+  "email": "CAMBIAR@CORREO.com",
+  "rateMs": 1200,
+  "maxPeticiones": 80,
+  "maxHosts": 25,
+  "timeoutMs": 15000
+}
