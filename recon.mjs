@@ -38,6 +38,7 @@ COMANDOS
              formularios, parámetros y candidatos a revisar a mano.
   js         Descarga el HTML público y los JS propios; extrae endpoints y posibles secretos.
   report     Genera out/INFORME.md con todo lo recolectado y la clasificación según reglas.
+  nombres    Resuelve por DNS una lista de nombres candidatos (candidatos.txt).
   todo       pasivo + http + js + report.
 
 OPCIONES
@@ -376,6 +377,74 @@ async function cmdPasivo(scope) {
 /* Fase 2 — cabeceras y metadatos de respuesta                         */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* Fase 1b - nombres candidatos por DNS                                */
+/* ------------------------------------------------------------------ */
+
+async function cmdNombres(scope) {
+  const base = dominioBase(scope);
+  if (!base) throw new Error('No se pudo deducir el dominio base del alcance.');
+
+  let crudo;
+  try {
+    crudo = await fs.readFile(path.join(HERE, 'candidatos.txt'), 'utf8');
+  } catch {
+    throw new Error('Falta candidatos.txt junto a recon.mjs');
+  }
+
+  const nombres = crudo.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+
+  console.log('\nFase nombres - resolucion DNS de candidatos');
+  console.log('      Dominio base: ' + base);
+  console.log('      Candidatos:   ' + nombres.length + '\n');
+
+  const nonce = 'zz' + Math.random().toString(36).slice(2, 10);
+  const comodin = await resolverDns(nonce + '.' + base);
+  if (comodin.ok) {
+    console.log('      [!] Hay DNS comodin: *.' + base + ' responde a cualquier nombre.');
+    console.log('          Los resultados de esta fase no son fiables.\n');
+  }
+
+  const encontrados = [];
+  for (const n of nombres) {
+    const host = (n + '.' + base).toLowerCase();
+    if (!enAlcance(host, scope)) continue;
+    const dns = await resolverDns(host);
+    if (dns.ok) {
+      encontrados.push({ host, dns });
+      console.log('      [vivo] ' + host.padEnd(45) + ' ' + (dns.a[0] || dns.aaaa[0]));
+    }
+    await dormir(150);
+  }
+
+  const previo = await leerJson(path.join(DIR_OUT, 'subdominios.json'), { hosts: [] });
+  const mapa = new Map((previo.hosts || []).map((h) => [h.host, h]));
+  let nuevos = 0;
+  for (const e of encontrados) {
+    if (!mapa.has(e.host)) {
+      mapa.set(e.host, { host: e.host, fuente: 'diccionario', dns: e.dns });
+      nuevos++;
+    }
+  }
+
+  const hosts = [...mapa.values()].sort((a, b) => a.host.localeCompare(b.host));
+  const vivos = hosts.filter((h) => h.dns && h.dns.ok);
+  await escribirJson(path.join(DIR_OUT, 'subdominios.json'), {
+    generado: new Date().toISOString(),
+    fuente: 'crt.sh + candidatos.txt',
+    base,
+    total: hosts.length,
+    vivos: vivos.length,
+    hosts
+  });
+  await fs.writeFile(path.join(DIR_OUT, 'subdominios.txt'), vivos.map((h) => h.host).join('\n'), 'utf8');
+  await fs.writeFile(path.join(DIR_OUT, 'todos-los-nombres.txt'), hosts.map((h) => h.host).join('\n'), 'utf8');
+
+  console.log('\n      Candidatos encontrados: ' + encontrados.length);
+  console.log('      Nuevos (no estaban en CT): ' + nuevos);
+  console.log('      Inventario total: ' + hosts.length + ' nombres, ' + vivos.length + ' vivos\n');
+  return encontrados;
+}
 function detectarTecnologias(cabeceras, html) {
   const tec = new Set();
   const xp = (cabeceras.get('x-powered-by') || '').toLowerCase();
@@ -864,6 +933,8 @@ async function main() {
 
   if (comando === 'pasivo') {
     await cmdPasivo(scope);
+  } else if (comando === 'nombres') {
+    await cmdNombres(scope);
   } else if (comando === 'http') {
     const sub = await leerJson(path.join(DIR_OUT, 'subdominios.json'));
     if (!sub && !valor('host', null)) throw new Error('Corré primero "pasivo" o indicá --host.');

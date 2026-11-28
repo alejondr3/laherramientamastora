@@ -1,0 +1,61 @@
+# vdp-recon — nombres candidatos para resolución DNS
+# Un nombre por línea. "#" inicia comentario.
+# Se consulta <nombre>.<dominio base>. Solo resuelve DNS: no envía tráfico
+# a los servidores del objetivo.
+
+# Nombres que el propio portal del VDP menciona en sus ejemplos
+tramites
+api
+satif
+
+# Servicios web habituales de una gobernación
+www
+portal
+web
+intranet
+app
+apps
+sistemas
+gestion
+
+# Programas y sistemas ya vistos en el inventario
+siremi
+mipuntoverde
+chat
+panel
+core
+
+# Administración y servicios internos
+admin
+backend
+rrhh
+compras
+contrataciones
+proveedores
+pagos
+transparencia
+datos
+datosabiertos
+seguridad
+dtti
+
+# Georreferencia y visores
+geo
+sig
+gis
+mapas
+visor
+catastro
+
+# Entornos de desarrollo (si aparecen, son candidatos de alto valor)
+dev
+test
+qa
+staging
+demo
+
+# Correo e infraestructura (normalmente NO reportables)
+mail
+webmail
+autodiscover
+owa
